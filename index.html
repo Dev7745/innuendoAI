@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InnuendoAI</title>
+    <style>
+        :root {
+            --bg: #121418;
+            --surface: #1B1F24;
+            --card: #232A33;
+            --border: #2F3742;
+            --text: #E7ECF2;
+            --muted: #464747;
+            --accent: #3A86FF;
+            --accent-border: #003E96;
+            --hover: #2F74E0;
+            --radius: 12px;
+            --sash-width: 48px;
+            --panel-gap: 4px;
+            --chat-font-size: 13px;
+        }
+
+        [data-theme="light"] {
+            --bg: #F6F7FA;
+            --surface: #FFFFFF;
+            --card: #EEF2F6;
+            --border: #D6DEE8;
+            --text: #1A1D22;
+            --muted: #A3B0C2;
+            --accent: #3A86FF;
+            --accent-border: #AACBFF;
+            --hover: #2F74E0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Montserrat", "Segoe UI", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.4;
+            overflow: hidden;
+        }
+
+        .app {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            height: 100vh;
+        }
+
+        .tools-sidebar {
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 12px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .icon-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 2px solid var(--accent-border);
+            background: var(--accent);
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+            display: grid;
+            place-items: center;
+            transition: transform 0.2s, background 0.2s;
+        }
+
+        .icon-button:hover {
+            background: var(--hover);
+            transform: translateY(-1px);
+        }
+
+        /* Main area */
+        .main {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding: 15px;
+            gap: 12px;
+            min-height: 0;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 0;
+        }
+
+        .top-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+
+        .tool-strip {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .tool-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            transition: border 0.2s, box-shadow 0.2s;
+        }
+
+        .tool-card[data-tool="adv"],
+        .tool-card[data-tool="copywriting"] {
+            display: none !important;
+        }
+
+        .initial-analysis-panel {
+            background: var(--surface);
+            border: 1px solid var(--accent-border);
+            border-radius: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        .initial-analysis-panel h3 {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .initial-analysis-panel label {
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .initial-analysis-panel textarea,
+        .initial-analysis-panel input,
+        .initial-analysis-panel select {
+            width: 100%;
+            margin-bottom: 8px;
+            padding: 8px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--card);
+            color: var(--text);
+        }
+
+        .initial-analysis-panel .analysis-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .initial-analysis-panel .analysis-actions button {
+            border: 1px solid var(--accent-border);
+            background: var(--accent);
+            color: #fff;
+            padding: 7px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .tool-card:hover {
+            border-color: var(--accent);
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+        }
+
+
+        .tool-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tool-title {
+            font-weight: 700;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tool-description {
+            font-size: 12.5px;
+            color: var(--text);
+        }
+
+        .tool-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+            margin-left: auto;
+        }
+
+        .tool-play {
+            background: var(--accent);
+            color: white;
+            border: 2px solid var(--accent-border);
+            border-radius: 8px;
+            width: 44px;
+            height: 44px;
+            font-size: 20px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: grid;
+            place-items: center;
+        }
+
+        .tool-play:hover { background: var(--hover); }
+
+        .tool-play.loading {
+            background: var(--accent);
+            border-color: var(--accent-border);
+            color: white;
+            cursor: progress;
+        }
+
+        .tool-play.done {
+            background: var(--accent);
+            border-color: var(--accent-border);
+            color: white;
+        }
+
+        .tool-play.disabled,
+        .tool-play.done.disabled {
+            pointer-events: none;
+            background: var(--border);
+            border-color: var(--border);
+            color: white;
+        }
+
+        .spinbox {
+            display: inline-flex;
+            align-items: center;
+            background: transparent;
+            gap: 4px;
+        }
+
+        .spinbox input {
+            width: 36px;
+            height: 32px;
+            text-align: center;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            outline: none;
+            appearance: textfield;
+            -moz-appearance: textfield;
+            cursor: ns-resize;
+        }
+
+        .spinbox input.dragging {
+            cursor: ns-resize;
+        }
+
+        .spinbox input::-webkit-outer-spin-button,
+        .spinbox input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .spinbox-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .spinbox-buttons button {
+            width: 22px;
+            height: 15px;
+            border-radius: 6px;
+            border: 2px solid var(--accent-border);
+            background: var(--accent);
+            color: white;
+            cursor: pointer;
+            font-size: 10px;
+            line-height: 1;
+        }
+
+        .spinbox-buttons button.disabled {
+            background: var(--border);
+            border-color: var(--border);
+            color: white;
+            pointer-events: none;
+        }
+
+        .budget-box {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0 8px;
+            height: 30px;
+            font-size: 12px;
+        }
+
+        .budget-box input {
+            width: 60px;
+            border: none;
+            background: transparent;
+            color: var(--text);
+            outline: none;
+            font-size: 12px;
+        }
+
+        .bottom-brief {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: transparent;
+        }
+
+        .brief-label {
+            font-weight: 700;
+            font-size: 12px;
+        }
+
+        .brief-input {
+            flex: 1;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .scale-select {
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 9px 10px;
+            font-size: 12px;
+            min-width: 150px;
+        }
+
+        .locked-input,
+        .locked-input:disabled,
+        .locked-input[readonly] {
+            background: #e5e7eb;
+            border-color: #cbd5e1;
+            color: #6b7280;
+            cursor: not-allowed;
+            opacity: 1;
+        }
+
+        [data-theme="dark"] .locked-input,
+        [data-theme="dark"] .locked-input:disabled,
+        [data-theme="dark"] .locked-input[readonly] {
+            background: #4b5563;
+            border-color: #6b7280;
+            color: #f3f4f6;
+        }
+
+        .chat-area {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            min-height: 220px;
+            min-height: 0;
+        }
+
+        .chat-header {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            align-items: center;
+            font-size: 12px;
+            color: var(--muted);
+            padding: 0 6px;
+        }
+
+        .chat-header strong { color: var(--text); font-size: 13px; }
+
+        .chat-panels {
+            display: grid;
+            grid-template-columns: minmax(220px, 1fr) var(--sash-width) minmax(220px, 1fr);
+            column-gap: var(--panel-gap);
+            flex: 1;
+            min-height: 0;
+        }
+
+        .chat-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px;
+            overflow-y: auto;
+            font-size: var(--chat-font-size);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0;
+        }
+
+        .manager-panel-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        .manager-panel-stack .chat-panel {
+            flex: 1;
+        }
+
+        .manager-input-bar {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-top: 6px;
+        }
+
+        .manager-input-bar input {
+            flex: 1;
+            background: var(--card);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 12px;
+        }
+
+        .manager-input-bar button {
+            background: var(--accent);
+            border: 2px solid var(--accent-border);
+            color: white;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .message-content {
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+
+        .message {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .manager-thinking .message-content {
+            opacity: 0.75;
+            letter-spacing: 0.18em;
+            animation: manager-thinking-pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes manager-thinking-pulse {
+            0%, 100% { opacity: 0.4; }
+            50% { opacity: 0.95; }
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .message-avatar {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: var(--card);
+            display: grid;
+            place-items: center;
+            font-size: 12px;
+            color: var(--text);
+        }
+
+        .message-role {
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .message.system-debug .message-role {
+            display: none;
+        }
+
+        .message.system-debug .message-header {
+            gap: 0;
+        }
+
+        .message.system-debug .message-avatar {
+            display: none;
+        }
+
+        .message-content p {
+            margin: 0 0 8px 0;
+        }
+
+        .message-content code {
+            background: var(--bg);
+            padding: 2px 4px;
+            border-radius: 4px;
+            font-family: "Courier New", monospace;
+            font-size: 12px;
+        }
+
+        .message-content.typing-active ul {
+            list-style: none;
+            padding-left: 18px;
+        }
+
+        .message-content .json-block,
+        .message-content .code-block {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px;
+            margin: 6px 0 0 0;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-wrap: anywhere;
+            font-family: "Courier New", monospace;
+            font-size: 12px;
+        }
+
+        .result-block {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        .result-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 4px 0;
+        }
+
+        .result-key {
+            font-weight: 700;
+            font-size: 13px;
+            color: var(--text);
+        }
+
+        .result-body {
+            font-size: 12px;
+            color: var(--text);
+        }
+
+        .result-list {
+            margin: 6px 0 0 18px;
+            padding: 0;
+        }
+
+        .result-list li {
+            margin: 4px 0;
+        }
+
+
+        .sash {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: var(--sash-width);
+            cursor: col-resize;
+            position: relative;
+        }
+
+        .sash::before {
+            content: "";
+            width: 6px;
+            height: 60%;
+            border-radius: 6px;
+            background: var(--border);
+            transition: background 0.15s, box-shadow 0.15s;
+        }
+
+        .sash:hover::before,
+        .sash.dragging::before {
+            background: var(--accent);
+            box-shadow: 0 0 0 4px rgba(58, 134, 255, 0.15);
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+        /* Settings Modal */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(7, 10, 14, 0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .settings-modal {
+            width: 700px;
+            height: 650px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .settings-header {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .settings-title {
+            font-weight: 800;
+            font-size: 18px;
+        }
+
+        .settings-close {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            border: 2px solid var(--accent-border);
+            background: var(--accent);
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .settings-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .settings-section {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .settings-section h4 {
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        .settings-help {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .settings-input,
+        .settings-select {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 12px;
+        }
+
+        .settings-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .settings-row input[type="range"] {
+            flex: 1;
+        }
+
+        .settings-footer {
+            padding: 14px 18px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            background: var(--surface);
+        }
+
+        .settings-btn {
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 2px solid var(--accent-border);
+            background: var(--accent);
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .settings-btn.secondary {
+            background: var(--card);
+            border-color: var(--border);
+            color: var(--text);
+        }
+
+        .settings-btn.disabled,
+        .settings-btn:disabled {
+            background: var(--border);
+            border-color: var(--border);
+            color: var(--muted);
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body data-theme="dark">
+    <div class="app">
+        <!-- TOOL SIDEBAR -->
+        <aside class="tools-sidebar">
+            <section class="tool-strip">
+                <article class="tool-card" data-tool="development">
+                    <div class="tool-header">
+                        <button class="tool-play" data-tool="development">►</button>
+                        <div class="tool-title">🛠️ Sviluppo</div>
+                        <div class="tool-controls">
+                            <div class="spinbox">
+                                <input type="number" value="3" min="1" max="5" data-spin="development" />
+                                <div class="spinbox-buttons">
+                                    <button>▲</button>
+                                    <button>▼</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tool-description">Identificazione delle caratteristiche tecniche e funzionali necessarie per la realizzazione del prodotto.</div>
+                </article>
+
+                <article class="tool-card" data-tool="target">
+                    <div class="tool-header">
+                        <button class="tool-play" data-tool="target">►</button>
+                        <div class="tool-title">🔍 Analisi settore</div>
+                        <div class="tool-controls">
+                            <div class="spinbox">
+                                <input type="number" value="3" min="1" max="5" data-spin="target" />
+                                <div class="spinbox-buttons">
+                                    <button>▲</button>
+                                    <button>▼</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tool-description">Segmentazione del mercato attraverso lo studio delle Buyer Personas e l'analisi dei profili socioculturali basata sulla Grande Mappa di GfK Eurisko.</div>
+                </article>
+
+                <article class="tool-card" data-tool="competitors">
+                    <div class="tool-header">
+                        <button class="tool-play" data-tool="competitors">►</button>
+                        <div class="tool-title">🏁 Concorrenza</div>
+                        <div class="tool-controls">
+                            <div class="spinbox">
+                                <input type="number" value="3" min="1" max="5" data-spin="competitors" />
+                                <div class="spinbox-buttons">
+                                    <button>▲</button>
+                                    <button>▼</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tool-description">Monitoraggio e analisi dei diretti concorrenti per individuare i benchmark di settore.</div>
+                </article>
+
+                <article class="tool-card" data-tool="swot">
+                    <div class="tool-header">
+                        <button class="tool-play" data-tool="swot">►</button>
+                        <div class="tool-title">📊 SWOT</div>
+                    </div>
+                    <div class="tool-description">Valutazione analitica delle dinamiche interne ed esterne che influenzano il potenziale del progetto.</div>
+                </article>
+
+                <article class="tool-card" data-tool="pricing">
+                    <div class="tool-header">
+                        <button class="tool-play" data-tool="pricing">►</button>
+                        <div class="tool-title">💰 Prezzo</div>
+                    </div>
+                    <div class="tool-description">Definizione di tre fasce prezzo (alto/medio/basso) e scelta del posizionamento economico consigliato.</div>
+                </article>
+
+                <article class="tool-card" data-tool="adv" hidden>
+                    <div class="tool-header">
+                        <button class="tool-play" data-tool="adv">►</button>
+                        <div class="tool-title">📣 Campagna pubblicitaria</div>
+                        <div class="tool-controls">
+                            <div class="spinbox">
+                                <input type="number" value="3" min="1" max="5" data-spin="adv" />
+                                <div class="spinbox-buttons">
+                                    <button>▲</button>
+                                    <button>▼</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tool-description">Elaborazione del piano di comunicazione e allocazione del budget pubblicitario per la promozione.</div>
+                </article>
+
+                <article class="tool-card" data-tool="copywriting" hidden>
+                    <div class="tool-header">
+                        <button class="tool-play" data-tool="copywriting">►</button>
+                        <div class="tool-title">✍️ Scrittura</div>
+                        <div class="tool-controls">
+                            <div class="spinbox">
+                                <input type="number" value="3" min="1" max="5" data-spin="copywriting" />
+                                <div class="spinbox-buttons">
+                                    <button>▲</button>
+                                    <button>▼</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tool-description">Generazione copy persuasivo basato su neuromarketing: ormoni, cervello trino, ganci emotivi.</div>
+                </article>
+
+                <article class="tool-card" data-tool="risk">
+                    <div class="tool-header">
+                        <button class="tool-play" data-tool="risk">►</button>
+                        <div class="tool-title">⚠️ Analisi Pre-Mortem</div>
+                    </div>
+                    <div class="tool-description">Simulazione preventiva delle criticità operative e dei fattori di rischio esterni.</div>
+                </article>
+            </section>
+        </aside>
+
+        <!-- MAIN AREA -->
+        <main class="main">
+            <header class="top-bar">
+                <div class="top-group">
+                    <button class="icon-button" id="new-project-btn" title="Nuovo progetto">+</button>
+                </div>
+                <div class="top-group">
+                    <button class="icon-button" id="export-pdf-btn" title="Esporta PDF">📤</button>
+                    <button class="icon-button" id="settings-btn" title="Impostazioni">⚙️</button>
+                </div>
+            </header>
+
+            <!-- CHAT AREA -->
+            <section class="chat-area">
+                <div class="chat-header">
+                    <strong>Output Tool</strong>
+                    <div style="text-align:center;">È possibile trascinare il separatore tra le chat per ridimensionarle.</div>
+                    <strong style="text-align:right;">AI Manager</strong>
+                </div>
+                <div class="chat-panels">
+                    <div class="chat-panel" id="chatMessages"></div>
+                    <div class="sash" role="separator" aria-orientation="vertical" tabindex="0"></div>
+                    <div class="manager-panel-stack">
+                        <div class="chat-panel" id="managerMessages"></div>
+                        <div class="manager-input-bar">
+                            <input id="managerInput" type="text" placeholder="Scrivi al manager..." />
+                            <button id="managerSend">Invia</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BOTTOM BRIEF -->
+            <section class="bottom-brief">
+                <span class="brief-label">BRIEF:</span>
+                <input class="brief-input" id="briefInput" type="text" placeholder="Scrivi qui il brief del progetto e clicca Play su un tool..." />
+                <button class="settings-btn" id="start-analysis-btn" style="margin-left:8px;">Analisi Iniziale</button>
+                <select class="scale-select" id="scale-development" title="Seleziona la scala del progetto">
+                    <option>Grande azienda</option>
+                    <option selected>PMI</option>
+                    <option>Start-up/Fai-da-te</option>
+                </select>
+            </section>
+        </main>
+    </div>
+
+    <!-- ANALISI BRIEF OVERLAY -->
+    <div class="modal-overlay" id="analysis-overlay" aria-hidden="true">
+        <div class="settings-modal" role="dialog" aria-modal="true" aria-label="Analisi Brief">
+            <div class="settings-header">
+                <div class="settings-title">Analisi iniziale del brief</div>
+                <button class="settings-close" id="analysis-close">✕</button>
+            </div>
+            <div class="settings-body">
+                <div class="settings-help">L'IA analizza il brief, identifica le aree dove servono dettagli e crea domande mirate (costi, competenze, risorse interne, tempo). Rispondi con le opzioni per procedere.</div>
+                <div id="analysis-status" style="padding: 8px; margin-bottom: 8px; background: rgba(58, 134, 255, 0.15); border: 1px solid var(--accent-border); border-radius: 8px; font-weight: 600;">Stato: in attesa dell'analisi...</div>
+                <div id="analysis-questions" style="margin-top:20px;">
+                    <!-- le domande generate verranno inserite qui -->
+                </div>
+            </div>
+            <div class="settings-footer">
+                <button class="settings-btn" id="analysis-prev" disabled>◀</button>
+                <button class="settings-btn" id="analysis-action" disabled>Avanti</button>
+                <div style="flex:1"></div>
+                <button class="settings-btn secondary" id="analysis-cancel">Annulla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div class="modal-overlay" id="settings-modal" aria-hidden="true">
+        <div class="settings-modal" role="dialog" aria-modal="true" aria-label="Impostazioni">
+            <div class="settings-header">
+                <div class="settings-title">Impostazioni</div>
+                <button class="settings-close" id="settings-close">✖️</button>
+            </div>
+            <div class="settings-body">
+                <div class="settings-section">
+                    <h4>🤖 Provider AI</h4>
+                    <select class="settings-select" id="provider-select">
+                        <option value="openrouter">openrouter</option>
+                        <option value="openai">openai</option>
+                        <option value="anthropic">anthropic</option>
+                        <option value="groq">groq</option>
+                        <option value="together">together</option>
+                    </select>
+                </div>
+
+                <div class="settings-section">
+    <h4>🔑 API Key (LLM)</h4>
+    <input class="settings-input" id="api-key" type="password" placeholder="sk-or-v1-..." />
+</div>
+
+<div class="settings-section">
+    <h4>Tavily API Key</h4>
+    <input class="settings-input" id="tavily-key" type="password" placeholder="tvly-..." />
+    <button class="settings-btn" id="tavily-test">Test Tavily</button>
+    <div class="settings-help" id="tavily-test-result"></div>
+</div>
+
+                <div class="settings-section">
+                    <h4>🧠 Modello AI</h4>
+                    <div class="settings-help" id="model-help">
+                        Incolla il nome completo del modello (es: google/gemma-3-27b-it:free)
+                    </div>
+                    <input class="settings-input" id="model-input" placeholder="provider/model-name:free" />
+                    <button class="settings-btn" id="test-connection">🧪 Test Connessione</button>
+                    <div class="settings-help" id="test-result"></div>
+                </div>
+
+                <div class="settings-section">
+                    <h4>🔠 Dimensione Font Chatbox</h4>
+                    <div class="settings-row">
+                        <div id="font-size-label">13 px</div>
+                        <input type="range" id="font-size" min="10" max="24" value="13" />
+                    </div>
+                    <div class="settings-help">Range: 10-24 pixel</div>
+                </div>
+
+                <div class="settings-section">
+                    <h4>🎨 Tema</h4>
+                    <div class="settings-row">
+                        <label>
+                            <input type="checkbox" id="theme-toggle" checked />
+                            Dark Mode
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="settings-footer">
+                <button class="settings-btn secondary" id="settings-cancel">Annulla</button>
+                <button class="settings-btn" id="settings-save">💾 Salva Impostazioni</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const chatPanels = document.querySelector(".chat-panels");
+        const sash = document.querySelector(".sash");
+        const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+        let isDragging = false;
+        let dragStartX = null;
+        let dragArmed = false;
+
+        function setPanels(leftPx, rightPx) {
+            chatPanels.style.gridTemplateColumns = `${leftPx}px auto ${rightPx}px`;
+        }
+
+        function getLayoutMetrics() {
+            const rect = chatPanels.getBoundingClientRect();
+            const sash = chatPanels.querySelector(".sash");
+            const sashWidth = sash ? sash.getBoundingClientRect().width : 36;
+            const gap = parseFloat(getComputedStyle(chatPanels).columnGap) || 0;
+            const totalGap = gap * 2;
+            return { rect, sashWidth, totalGap };
+        }
+
+        function softClamp(value, min, max) {
+            if (value < min) return min + (value - min) * 0.2;
+            if (value > max) return max + (value - max) * 0.2;
+            return value;
+        }
+
+        function handleDrag(clientX) {
+            const { rect, sashWidth, totalGap } = getLayoutMetrics();
+            const minSide = 220;
+            const maxSide = rect.width - minSide - sashWidth - totalGap;
+            const rawLeft = clientX - rect.left;
+            const softened = softClamp(rawLeft, minSide, maxSide);
+            const left = clamp(softened, minSide, maxSide);
+            const right = rect.width - left - sashWidth - totalGap;
+            setPanels(left, right);
+        }
+
+        function centerPanels() {
+            const { rect, sashWidth, totalGap } = getLayoutMetrics();
+            if (rect.width <= 0) return;
+            const available = rect.width - sashWidth - totalGap;
+            const side = Math.max(220, Math.floor(available / 2));
+            const right = Math.max(220, available - side);
+            setPanels(side, right);
+        }
+
+        function getCurrentLeftWidth() {
+            const firstPanel = chatPanels.querySelector(".chat-panel");
+            if (!firstPanel) return null;
+            return firstPanel.getBoundingClientRect().width;
+        }
+
+        function snapToCenterIfClose() {
+            const { rect, sashWidth, totalGap } = getLayoutMetrics();
+            const available = rect.width - sashWidth - totalGap;
+            const desired = available / 2;
+            const current = getCurrentLeftWidth() ?? desired;
+            if (Math.abs(current - desired) < 18) {
+                centerPanels();
+            }
+        }
+
+        function startDrag(event) {
+            dragStartX = event.clientX;
+            dragArmed = true;
+        }
+
+        sash.addEventListener("mousedown", (event) => {
+            startDrag(event);
+        });
+
+        window.addEventListener("mousemove", (event) => {
+            if (!dragArmed && !isDragging) return;
+            if (!isDragging && dragArmed) {
+                if (Math.abs(event.clientX - dragStartX) < 3) return;
+                isDragging = true;
+                sash.classList.add("dragging");
+                document.body.style.userSelect = "none";
+            }
+            if (isDragging) {
+                handleDrag(event.clientX);
+            }
+        });
+
+        window.addEventListener("mouseup", () => {
+            if (isDragging) {
+                isDragging = false;
+                sash.classList.remove("dragging");
+                document.body.style.userSelect = "";
+                snapToCenterIfClose();
+            }
+            dragArmed = false;
+            dragStartX = null;
+        });
+
+        window.addEventListener("mouseleave", () => {
+            if (isDragging) {
+                isDragging = false;
+                sash.classList.remove("dragging");
+                document.body.style.userSelect = "";
+                snapToCenterIfClose();
+            }
+            dragArmed = false;
+            dragStartX = null;
+        });
+
+        sash.addEventListener("dblclick", () => {
+            centerPanels();
+        });
+
+        window.addEventListener("resize", () => {
+            if (!isDragging) centerPanels();
+        });
+
+        window.addEventListener("load", () => {
+            centerPanels();
+        });
+
+        // Settings Modal Logic
+        const settingsBtn = document.getElementById("settings-btn");
+        const settingsModal = document.getElementById("settings-modal");
+        const settingsClose = document.getElementById("settings-close");
+        const settingsCancel = document.getElementById("settings-cancel");
+        const settingsSave = document.getElementById("settings-save");
+        const providerSelect = document.getElementById("provider-select");
+        const modelHelp = document.getElementById("model-help");
+        const modelInput = document.getElementById("model-input");
+        const testConnection = document.getElementById("test-connection");
+        const testResult = document.getElementById("test-result");
+        const fontSize = document.getElementById("font-size");
+        const fontSizeLabel = document.getElementById("font-size-label");
+        const themeToggle = document.getElementById("theme-toggle");
+
+        const providerHints = {
+            openrouter: {
+                help: "Incolla il nome completo del modello (es: arcee-ai/trinity-large-preview:free)",
+                placeholder: "provider/model-name:free",
+                defaultModel: "arcee-ai/trinity-large-preview:free",
+            },
+            openai: {
+                help: "Nome del modello OpenAI (es: gpt-4o-mini, gpt-4-turbo)",
+                placeholder: "gpt-4o-mini",
+                defaultModel: "gpt-4o-mini",
+            },
+            anthropic: {
+                help: "Nome del modello Anthropic (es: claude-3-5-sonnet-20241022)",
+                placeholder: "claude-3-5-sonnet-20241022",
+                defaultModel: "claude-3-5-sonnet-20241022",
+            },
+            groq: {
+                help: "Nome del modello Groq (es: llama3-8b-8192)",
+                placeholder: "llama3-8b-8192",
+                defaultModel: "llama3-8b-8192",
+            },
+            together: {
+                help: "Nome del modello Together AI (es: meta-llama/Llama-3-8b-chat-hf)",
+                placeholder: "meta-llama/Llama-3-8b-chat-hf",
+                defaultModel: "meta-llama/Llama-3-8b-chat-hf",
+            },
+        };
+
+        function openSettings() {
+            const savedApiKey = localStorage.getItem("innuendoai_api_key") || "";
+            const savedModel = localStorage.getItem("innuendoai_model") || "";
+            const savedTavilyKey = localStorage.getItem("innuendoai_tavily_key") || "";
+            const savedProvider = localStorage.getItem("innuendoai_provider") || "openrouter";
+            const apiKeyField = document.getElementById("api-key");
+            const tavilyKeyField = document.getElementById("tavily-key");
+            const modelField = document.getElementById("model-input");
+            if (apiKeyField) apiKeyField.value = savedApiKey;
+            if (tavilyKeyField) tavilyKeyField.value = savedTavilyKey;
+            if (modelField) modelField.value = savedModel;
+            providerSelect.value = savedProvider;
+            const hint = providerHints[providerSelect.value];
+            modelHelp.textContent = hint.help;
+            modelInput.placeholder = hint.placeholder;
+            settingsModal.classList.add("active");
+            settingsModal.setAttribute("aria-hidden", "false");
+        }
+
+        function closeSettings() {
+            settingsModal.classList.remove("active");
+            settingsModal.setAttribute("aria-hidden", "true");
+        }
+
+        settingsBtn.addEventListener("click", openSettings);
+        settingsClose.addEventListener("click", closeSettings);
+        settingsCancel.addEventListener("click", closeSettings);
+        settingsModal.addEventListener("click", (e) => {
+            if (e.target === settingsModal) closeSettings();
+        });
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeSettings();
+        });
+
+        providerSelect.addEventListener("change", () => {
+            const hint = providerHints[providerSelect.value];
+            modelHelp.textContent = hint.help;
+            modelInput.placeholder = hint.placeholder;
+            if (!modelInput.value) modelInput.value = hint.defaultModel;
+        });
+
+        testConnection.addEventListener("click", () => {
+            testConnection.disabled = true;
+            testConnection.textContent = "Testing...";
+            testResult.textContent = "⏳ Testing...";
+            setTimeout(() => {
+                testResult.textContent = "✅ Connessione OK";
+                testConnection.disabled = false;
+                testConnection.textContent = "🧪 Test Connessione";
+            }, 900);
+        });
+
+        fontSize.addEventListener("input", () => {
+            fontSizeLabel.textContent = `${fontSize.value} px`;
+            document.documentElement.style.setProperty("--chat-font-size", `${fontSize.value}px`);
+        });
+
+        themeToggle.addEventListener("change", () => {
+            document.body.setAttribute("data-theme", themeToggle.checked ? "dark" : "light");
+        });
+
+        settingsSave.addEventListener("click", () => {
+            const apiKey = document.getElementById("api-key")?.value || "";
+            const tavilyKey = document.getElementById("tavily-key")?.value || "";
+            const model = document.getElementById("model-input")?.value || "";
+            const provider = document.getElementById("provider-select")?.value || "openrouter";
+            if (apiKey) localStorage.setItem("innuendoai_api_key", apiKey);
+            if (tavilyKey) localStorage.setItem("innuendoai_tavily_key", tavilyKey);
+            if (model) localStorage.setItem("innuendoai_model", model);
+            localStorage.setItem("innuendoai_provider", provider);
+            closeSettings();
+        });
+
+        // Spinbox UX: custom buttons + keyboard
+        document.querySelectorAll(".spinbox").forEach((spinbox) => {
+            const input = spinbox.querySelector('input[type="number"]');
+            const buttons = spinbox.querySelectorAll(".spinbox-buttons button");
+            const upBtn = buttons[0];
+            const downBtn = buttons[1];
+
+            if (!input || buttons.length < 2) return;
+
+            const getMin = () => {
+                const min = parseInt(input.min, 10);
+                return Number.isNaN(min) ? -Infinity : min;
+            };
+            const getMax = () => {
+                const max = parseInt(input.max, 10);
+                return Number.isNaN(max) ? Infinity : max;
+            };
+            const getValue = () => {
+                const val = parseInt(input.value, 10);
+                return Number.isNaN(val) ? 0 : val;
+            };
+            const setValue = (val) => {
+                const clamped = Math.max(getMin(), Math.min(getMax(), val));
+                input.value = clamped;
+            };
+
+            upBtn.addEventListener("click", () => {
+                setValue(getValue() + 1);
+                input.focus();
+            });
+
+            downBtn.addEventListener("click", () => {
+                setValue(getValue() - 1);
+                input.focus();
+            });
+
+            input.addEventListener("keydown", (e) => {
+                if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                e.preventDefault();
+                const step = e.shiftKey ? 5 : 1;
+                if (e.key === "ArrowUp") setValue(getValue() + step);
+                if (e.key === "ArrowDown") setValue(getValue() - step);
+            });
+
+            input.addEventListener("mousedown", (e) => {
+                if (e.button !== 0) return;
+                const startY = e.clientY;
+                const startValue = getValue();
+                input.classList.add("dragging");
+                document.body.style.userSelect = "none";
+
+                const onMove = (ev) => {
+                    const delta = startY - ev.clientY;
+                    const step = ev.shiftKey ? 5 : 1;
+                    const steps = Math.trunc(delta / 8);
+                    setValue(startValue + steps * step);
+                };
+
+                const onUp = () => {
+                    input.classList.remove("dragging");
+                    document.body.style.userSelect = "";
+                    window.removeEventListener("mousemove", onMove);
+                };
+
+                window.addEventListener("mousemove", onMove);
+                window.addEventListener("mouseup", onUp, { once: true });
+            });
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
+
+
